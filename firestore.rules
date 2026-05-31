@@ -1,0 +1,56 @@
+// ============================================================
+// Zakatin Firestore Security Rules
+// ============================================================
+//
+// DEPLOY:  firebase deploy --only firestore:rules
+//
+// Principle: the dashboard is READ-ONLY (monitoring & reporting).
+// The Flutter mobile app is the source of truth and writes data
+// using its own credentials (typically a service account or its own
+// authenticated user). The dashboard's signed-in admin user has
+// READ access only.
+//
+// Admin identity is determined by the document at:
+//   /users/{uid}  with field { role: "admin" }
+//
+// To bootstrap the very first admin, add the document manually
+// from the Firebase Console (Firestore Database → Start collection
+// → collection id: "users" → document id: <UID of the auth user>
+// → fields: role: "admin", displayName: "...", village: "...").
+// ============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Users collection — admins can read all profiles; users can read their own.
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow write: if false; // managed out-of-band
+    }
+
+    // Domain collections — read-only for admins from the dashboard.
+    // The Flutter writer uses its own auth path (adjust as needed).
+    match /muzakki/{docId}              { allow read: if isAdmin(); allow write: if false; }
+    match /mustahiq/{docId}             { allow read: if isAdmin(); allow write: if false; }
+    match /distributions/{docId}        { allow read: if isAdmin(); allow write: if false; }
+    match /distribution_history/{docId} { allow read: if isAdmin(); allow write: if false; }
+    match /devices/{docId}              { allow read: if isAdmin(); allow write: if false; }
+    match /settings/{docId}             { allow read: if isAdmin(); allow write: if false; }
+
+    // Default deny.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

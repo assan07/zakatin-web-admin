@@ -8,13 +8,29 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { Menu, Sun, Moon, Bell, LogOut, User, Calendar, ChevronDown, CheckCircle2, AlertTriangle, Info, XCircle } from 'lucide-react'
+import { Menu, Sun, Moon, Bell, LogOut, User, Calendar, ChevronDown, CheckCircle2, AlertTriangle, Info, XCircle, Flame, Database } from 'lucide-react'
 import { SidebarBrand, SidebarNav } from './Sidebar'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { useRouter, usePathname } from 'next/navigation'
 import { currentPeriod, currentHijriYear } from '@/lib/format'
 import { getNotifications } from '@/lib/mock-data'
 import { NAV_ITEMS } from './Sidebar'
+
+function ProviderBadge() {
+  const { isFirebase } = useAuth()
+  const Icon = isFirebase ? Flame : Database
+  return (
+    <div className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-medium ${
+      isFirebase
+        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+        : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+    }`} title={isFirebase ? 'Terhubung ke Firebase' : 'Mode Demo (mock auth, tanpa Firebase)'}>
+      <Icon className="h-3 w-3" />
+      {isFirebase ? 'Firebase' : 'Demo Mode'}
+    </div>
+  )
+}
+
 
 function ThemeToggle() {
   const { theme, setTheme, resolvedTheme } = useTheme()
@@ -150,6 +166,7 @@ export default function Navbar() {
             <span className="font-medium">{currentPeriod()}</span>
             <span className="text-muted-foreground">· {currentHijriYear()} H</span>
           </div>
+          <ProviderBadge />
           <ThemeToggle />
           <Notifications />
           <div className="ml-1">

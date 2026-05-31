@@ -1,47 +1,55 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { getAuthService, isUsingFirebase } from '@/services/auth'
 
-const AuthContext = createContext({ user: null, loading: true, login: async () => {}, logout: () => {} })
-
-const STORAGE_KEY = 'zakatin-auth-user'
+const AuthContext = createContext({
+  user: null,
+  loading: true,
+  provider: 'mock',
+  login: async () => {},
+  logout: () => {},
+})
 
 export function AuthProvider({ children }) {
+  const service = useMemo(() => getAuthService(), [])
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) setUser(JSON.parse(raw))
-    } catch {}
-    setLoading(false)
-  }, [])
-
-  const login = async ({ email, password }) => {
-    // Mock auth — any email/password works. Placeholder for Firebase Auth.
-    await new Promise((r) => setTimeout(r, 600))
-    if (!email || !password) throw new Error('Email & kata sandi wajib diisi')
-    const mockUser = {
-      uid: 'admin-' + email.split('@')[0],
-      email,
-      displayName: email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      role: 'admin',
-      village: 'Desa Sukamaju',
-      photoURL: null,
+    let mounted = true
+    setLoading(true)
+    const unsub = service.onAuthStateChanged((u) => {
+      if (!mounted) return
+      setUser(u)
+      setLoading(false)
+    })
+    return () => {
+      mounted = false
+      if (typeof unsub === 'function') unsub()
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(mockUser))
-    setUser(mockUser)
-    return mockUser
+  }, [service])
+
+  const login = async (credentials) => {
+    const u = await service.login(credentials)
+    setUser(u)
+    return u
   }
 
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY)
+  const logout = async () => {
+    await service.logout()
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      provider: service.provider,
+      isFirebase: isUsingFirebase(),
+      login,
+      logout,
+    }}>
       {children}
     </AuthContext.Provider>
   )

@@ -20,12 +20,14 @@ const schema = z.object({
 
 function LoginPage() {
   const router = useRouter()
-  const { user, login, loading: authLoading } = useAuth()
+  const { user, login, loading: authLoading, isFirebase } = useAuth()
   const [showPwd, setShowPwd] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const { register, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { email: 'admin@zakatin.id', password: 'admin123' },
+    defaultValues: isFirebase
+      ? { email: '', password: '' }
+      : { email: 'admin@zakatin.id', password: 'admin123' },
   })
 
   useEffect(() => {
@@ -147,8 +149,11 @@ function LoginPage() {
             </form>
 
             <div className="mt-5 pt-5 border-t">
-              <p className="text-[11px] text-muted-foreground text-center">
-                Demo Mode · Gunakan email & kata sandi apa saja untuk masuk.
+              <p className="text-[11px] text-muted-foreground text-center flex items-center justify-center gap-1.5">
+                <span className={`inline-block h-1.5 w-1.5 rounded-full ${isFirebase ? 'bg-emerald-500' : 'bg-amber-500'} animate-pulse`} />
+                {isFirebase
+                  ? 'Firebase Auth aktif · Gunakan akun admin dari Firebase Console.'
+                  : 'Demo Mode · Gunakan email & kata sandi apa saja untuk masuk.'}
               </p>
             </div>
           </Card>
